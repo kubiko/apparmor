@@ -25,6 +25,7 @@
 #include <ext/stdio_filebuf.h>
 #include <assert.h>
 #include <stdlib.h>
+#include <time.h>
 
 #include "aare_rules.h"
 #include "expr-tree.h"
@@ -253,7 +254,23 @@ CHFA *aare_rules::create_chfa(int *min_match_len,
 
 	CHFA *chfa = NULL;
 	try {
+		struct timespec _dfa_t0, _dfa_t1;
+		static int _dfa_timing = -1;
+		if (_dfa_timing == -1) {
+			const char *env = getenv("SNAPD_AA_TIMING");
+			_dfa_timing = (env && env[0] == '1') ? 1 : 0;
+		}
+
+		if (_dfa_timing) clock_gettime(CLOCK_MONOTONIC, &_dfa_t0);
 		DFA dfa(root, opts, filedfa);
+		if (_dfa_timing) {
+			clock_gettime(CLOCK_MONOTONIC, &_dfa_t1);
+			fprintf(stderr, "TIMING:     nfa_to_dfa: %.1f ms (%zu states)\n",
+				(_dfa_t1.tv_sec - _dfa_t0.tv_sec) * 1000.0 +
+				(_dfa_t1.tv_nsec - _dfa_t0.tv_nsec) / 1000000.0,
+				dfa.states.size());
+			clock_gettime(CLOCK_MONOTONIC, &_dfa_t0);
+		}
 		if (opts.dump & DUMP_DFA_UNIQ_PERMS)
 			dfa.dump_uniq_perms("dfa");
 
@@ -274,6 +291,14 @@ CHFA *aare_rules::create_chfa(int *min_match_len,
 		}
 		if (opts.control & CONTROL_DFA_MINIMIZE) {
 			dfa.minimize(opts);
+			if (_dfa_timing) {
+				clock_gettime(CLOCK_MONOTONIC, &_dfa_t1);
+				fprintf(stderr, "TIMING:     minimize: %.1f ms (%zu states)\n",
+					(_dfa_t1.tv_sec - _dfa_t0.tv_sec) * 1000.0 +
+					(_dfa_t1.tv_nsec - _dfa_t0.tv_nsec) / 1000000.0,
+					dfa.states.size());
+				clock_gettime(CLOCK_MONOTONIC, &_dfa_t0);
+			}
 			if (opts.dump & DUMP_DFA_MIN_UNIQ_PERMS)
 				dfa.dump_uniq_perms("minimized dfa");
 			if (opts.dump & DUMP_DFA_STATES_POST_MINIMIZE)

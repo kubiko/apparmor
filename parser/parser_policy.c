@@ -20,6 +20,7 @@
  */
 
 #include <algorithm>
+#include <time.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -213,10 +214,23 @@ int post_process_policy_list(ProfileList &list, int debug_only);
 int post_process_profile(Profile *profile, int debug_only)
 {
 	int error = 0;
+	struct timespec _pp_start, _pp_end;
+	static int _pp_timing = -1;
+	if (_pp_timing == -1) {
+		const char *env = getenv("SNAPD_AA_TIMING");
+		_pp_timing = (env && env[0] == '1') ? 1 : 0;
+	}
 
 	profile->add_implied_rules();
 
+	if (_pp_timing) clock_gettime(CLOCK_MONOTONIC, &_pp_start);
 	error = process_profile_variables(profile);
+	if (_pp_timing) {
+		clock_gettime(CLOCK_MONOTONIC, &_pp_end);
+		fprintf(stderr, "TIMING:   variables %s: %.1f ms\n", profile->name,
+			(_pp_end.tv_sec - _pp_start.tv_sec) * 1000.0 +
+			(_pp_end.tv_nsec - _pp_start.tv_nsec) / 1000000.0);
+	}
 	if (error) {
 		PERROR(_("ERROR expanding variables for profile %s, failed to load\n"), profile->name);
 		exit(1);
@@ -229,7 +243,14 @@ int post_process_profile(Profile *profile, int debug_only)
 		return error;
 	}
 
+	if (_pp_timing) clock_gettime(CLOCK_MONOTONIC, &_pp_start);
 	error = profile_merge_rules(profile);
+	if (_pp_timing) {
+		clock_gettime(CLOCK_MONOTONIC, &_pp_end);
+		fprintf(stderr, "TIMING:   merge_rules %s: %.1f ms\n", profile->name,
+			(_pp_end.tv_sec - _pp_start.tv_sec) * 1000.0 +
+			(_pp_end.tv_nsec - _pp_start.tv_nsec) / 1000000.0);
+	}
 	if (error) {
 		PERROR(_("ERROR merging rules for profile %s, failed to load\n"), profile->name);
 		exit(1);
@@ -237,7 +258,14 @@ int post_process_profile(Profile *profile, int debug_only)
 	}
 
 	if (!debug_only) {
+		if (_pp_timing) clock_gettime(CLOCK_MONOTONIC, &_pp_start);
 		error = process_profile_rules(profile);
+		if (_pp_timing) {
+			clock_gettime(CLOCK_MONOTONIC, &_pp_end);
+			fprintf(stderr, "TIMING:   dfa_build %s: %.1f ms\n", profile->name,
+				(_pp_end.tv_sec - _pp_start.tv_sec) * 1000.0 +
+				(_pp_end.tv_nsec - _pp_start.tv_nsec) / 1000000.0);
+		}
 		if (error)
 			return error;
 	}
