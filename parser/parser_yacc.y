@@ -713,6 +713,7 @@ rules:	{ /* nothing */
 			yyerror(_("Memory allocation error."));
 		}
 
+		g_current_parse_profile = prof;
 		$$ = prof;
 	};
 

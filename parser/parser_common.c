@@ -119,6 +119,9 @@ FILE *ofile = NULL;
 
 IncludeCache_t *g_includecache;
 
+/* Current profile being parsed - set by yacc, used by include cache */
+Profile *g_current_parse_profile = NULL;
+
 optflags parseopts = {
 	.control = (optflags_t)(CONTROL_DFA_TREE_NORMAL | CONTROL_DFA_TREE_SIMPLE | CONTROL_DFA_MINIMIZE | CONTROL_DFA_DIFF_ENCODE | CONTROL_RULE_MERGE |
 				/* TODO: remove when we have better auto

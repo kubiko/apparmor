@@ -41,6 +41,7 @@
 #include "parser.h"
 #include "profile.h"
 #include "parser_include.h"
+#include "parser_include_cache.h"
 #include "parser_yacc.h"
 #include "lib.h"
 #include "policy_cache.h"
@@ -199,9 +200,18 @@ void include_filename(char *filename, int search, bool if_exists)
 		yyerror(_("fstat failed for '%s'"), fullpath);
 
         if (S_ISREG(my_stat.st_mode)) {
+		/* Check include rule cache before parsing */
+		if (include_cache_enabled() && g_current_parse_profile &&
+		    include_cache_lookup(fullpath, g_current_parse_profile)) {
+			/* Cache hit - entries injected, skip lexing */
+			fclose(include_file);
+			PDEBUG("Include cache hit for \"%s\"\n", fullpath);
+			return;
+		}
 		yyin = include_file;
 		update_mru_tstamp(include_file, fullpath);
 		PDEBUG("Opened include \"%s\"\n", fullpath);
+		include_cache_push(fullpath);
 		push_include_stack(fullpath);
 		yypush_buffer_state(yy_create_buffer( yyin, YY_BUF_SIZE ));
         } else if (S_ISDIR(my_stat.st_mode)) {
@@ -391,6 +401,7 @@ IN_OP		in
 
 <<EOF>> {
 	fclose(yyin);
+	include_cache_pop();
 	pop_include_stack();
 	yypop_buffer_state();
 	if ( !YY_CURRENT_BUFFER )
