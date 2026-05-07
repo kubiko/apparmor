@@ -188,10 +188,66 @@ out:
 	return ret;
 }
 
+#include <pthread.h>
+
+struct dfa_build_args {
+	Profile *profile;
+	int error;
+};
+
+static void *file_dfa_thread(void *arg)
+{
+	struct dfa_build_args *args = (struct dfa_build_args *)arg;
+	args->error = process_profile_regex(args->profile);
+	return NULL;
+}
+
+static void *policy_dfa_thread(void *arg)
+{
+	struct dfa_build_args *args = (struct dfa_build_args *)arg;
+	args->error = process_profile_policydb(args->profile);
+	return NULL;
+}
+
 int process_profile_rules(Profile *profile)
 {
 	int error;
+	static int parallel_dfa = -1;
+	if (parallel_dfa == -1) {
+		const char *env = getenv("SNAPD_AA_PARALLEL_DFA");
+		parallel_dfa = (env && env[0] == '1') ? 1 : 0;
+	}
 
+	if (parallel_dfa) {
+		struct dfa_build_args file_args = { profile, 0 };
+		struct dfa_build_args policy_args = { profile, 0 };
+		pthread_t file_tid, policy_tid;
+
+		if (pthread_create(&file_tid, NULL, file_dfa_thread, &file_args) != 0) {
+			goto sequential;
+		}
+		if (pthread_create(&policy_tid, NULL, policy_dfa_thread, &policy_args) != 0) {
+			pthread_join(file_tid, NULL);
+			goto sequential;
+		}
+		pthread_join(file_tid, NULL);
+		pthread_join(policy_tid, NULL);
+
+		if (file_args.error) {
+			PERROR(_("ERROR processing regexs for profile %s, failed to load\n"), profile->name);
+			exit(1);
+			return file_args.error;
+		}
+		if (policy_args.error) {
+			PERROR(_("ERROR processing policydb rules for profile %s, failed to load\n"),
+			       profile->name);
+			exit(1);
+			return policy_args.error;
+		}
+		return 0;
+	}
+
+sequential:
 	error = process_profile_regex(profile);
 	if (error) {
 		PERROR(_("ERROR processing regexs for profile %s, failed to load\n"), profile->name);
