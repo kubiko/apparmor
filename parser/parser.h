@@ -430,6 +430,7 @@ extern int build_list_val_expr(std::string& buffer, struct value_list *list);
 extern int convert_entry(std::string& buffer, char *entry);
 extern int clear_and_convert_entry(std::string& buffer, char *entry);
 extern int convert_range(std::string& buffer, bignum start, bignum end);
+extern int process_profile_name_xmatch(Profile *prof);
 extern int process_regex(Profile *prof);
 extern int post_process_entry(struct cod_entry *entry);
 
