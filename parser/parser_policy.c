@@ -212,7 +212,7 @@ struct dfa_perms_header {
 	uint32_t reserved;
 };
 
-#define DFA_CACHE_MAGIC 0x44464143  /* "DFAC" ("CAFD" in little endian machines) */
+#define DFA_CACHE_MAGIC 0x43414644  /* "DFAC" in little-endian */
 #define DFA_CACHE_VERSION 1
 /* FNV-1a add hash helper */
 #define FNV1A_ADD_TO_HASH(hash, val) do { (hash) ^= (uint64_t)(val); (hash) *= 0x100000001b3ULL; } while (0)
