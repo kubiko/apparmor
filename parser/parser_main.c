@@ -113,8 +113,6 @@ static char *apparmorfs = NULL;
 static const char *cacheloc[MAX_CACHE_LOCS];
 static int cacheloc_n = 0;
 static bool print_cache_dir = false;
-const char *dfa_cacheloc = NULL;
-int dfa_show_cache = 0;
 
 aa_features *pinned_features = NULL;
 aa_features *policy_features = NULL;
@@ -831,7 +829,7 @@ static int process_arg(int c, char *optarg)
 		dfa_cacheloc = optarg;
 		break;
 	case ARG_SHOW_DFA_CACHE:
-		dfa_show_cache = 1;
+		dfa_show_cache = true;
 		break;
 	default:
 		/* 'unrecognized option' error message gets printed by getopt_long() */

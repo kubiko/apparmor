@@ -53,6 +53,8 @@
 
 ProfileList policy_list;
 
+const char *dfa_cacheloc = NULL;
+int dfa_show_cache = false;
 
 void add_to_list(Profile *prof)
 {
